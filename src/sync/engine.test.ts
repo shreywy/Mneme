@@ -32,6 +32,30 @@ beforeEach(async () => {
 const deck = { title: 'D', course: 'C', sources: [], topics: [{ id: 'a', name: 'A' }], items: [{ kind: 'term' as const, key: 't', topic: 'a', term: 'T', definition: 'X', aliases: [] }] }
 
 describe('sync engine', () => {
+  it('sends the good rows when the server turns one down, leaves the bad one waiting, and says why', async () => {
+    const f = fakeRemote()
+    const base = f.remote.upsert
+    // Like Postgres: a whole batch fails if any row in it breaks a constraint.
+    f.remote.upsert = async (table, rows) => {
+      if (table === 'items' && rows.some((r) => r.id.endsWith('|bad'))) throw { message: 'new row violates check constraint', code: '23514' }
+      return base(table, rows)
+    }
+    const { deckId } = await repo.importDeck({ ...deck, items: [...deck.items, { ...deck.items[0], key: 'bad', term: 'B' }] })
+    await expect(push(f.remote)).rejects.toThrow(/1 change couldn't sync\. items .*\|bad: new row violates check constraint \(23514\)/)
+    expect(f.t('items').get(`${deckId}|t`)).toBeTruthy()
+    expect(f.t('decks').get(deckId)).toBeTruthy()
+    expect(pendingCount()).toBe(1)
+  })
+
+  it('stops at once on a problem that is not about one row (auth, network)', async () => {
+    const f = fakeRemote()
+    let calls = 0
+    f.remote.upsert = async () => { calls++; throw { message: 'JWT expired', code: 'PGRST301' } }
+    await repo.importDeck(deck)
+    await expect(push(f.remote)).rejects.toMatchObject({ code: 'PGRST301' })
+    expect(calls).toBe(1)
+  })
+
   it('pushes local changes and clears them from the queue', async () => {
     const f = fakeRemote()
     const { deckId } = await repo.importDeck(deck)

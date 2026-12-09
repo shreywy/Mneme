@@ -126,8 +126,26 @@ export async function markAll() {
 // ---------- push / pull ----------
 const CHUNK = 300
 
+/** Readable text for any error, including Supabase's, which are plain objects rather than Errors. */
+export function errorText(e: unknown): string {
+  if (e instanceof Error) return e.message
+  const o = (e ?? {}) as { message?: unknown; details?: unknown; code?: unknown }
+  const text = [o.message, o.details].filter((x) => typeof x === 'string' && x).join(' ')
+  return text ? (o.code ? `${text} (${o.code})` : text) : String(e)
+}
+
+/**
+ * The server turned a row down for what's in it (a constraint, a type, a raised exception), not for
+ * who is asking or the connection. Running out of space is handled separately.
+ */
+const rowProblem = (e: unknown) => {
+  const code = String((e as { code?: unknown } | null)?.code ?? '')
+  return /^(22|23|P0)/.test(code) && !errorText(e).includes('storage_full')
+}
+
 export async function push(remote: Remote): Promise<number> {
   let sent = 0
+  const stuck: string[] = []
   // Deletions go up first: they only free space, so they still go through when the account is full.
   for (const deletions of [true, false]) {
     for (const spec of SPECS) {
@@ -139,14 +157,27 @@ export async function push(remote: Remote): Promise<number> {
           return row ? { id, doc: JSON.parse(JSON.stringify(row)), deleted: false } : { id, doc: {}, deleted: true }
         }))).filter((r) => r.deleted === deletions)
         if (!rows.length) continue
-        try { await remote.upsert(spec.remote, rows) } catch (e) { if (missingTable(e)) break; throw e }
+        let ok = rows
+        try { await remote.upsert(spec.remote, rows) } catch (e) {
+          if (missingTable(e)) break
+          if (!rowProblem(e)) throw e
+          // One bad row shouldn't hold up the rest: send them one at a time and leave the bad ones waiting.
+          ok = []
+          for (const r of rows) {
+            try { await remote.upsert(spec.remote, [r]); ok.push(r) } catch (e1) {
+              if (!rowProblem(e1)) throw e1
+              stuck.push(`${spec.remote} ${r.id}: ${errorText(e1)}`)
+            }
+          }
+        }
         const s = pending.get(spec.remote)
-        for (const r of rows) s?.delete(r.id)
+        for (const r of ok) s?.delete(r.id)
         savePending()
-        sent += rows.length
+        sent += ok.length
       }
     }
   }
+  if (stuck.length) throw new Error(`${stuck.length} change${stuck.length === 1 ? '' : 's'} couldn't sync. ${stuck[0]}`)
   return sent
 }
 

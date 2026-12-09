@@ -2,7 +2,7 @@ import type { RealtimeChannel, Session, User } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { db } from '../data/db'
 import { useSettings } from '../settings/store'
-import { installHooks, markAll, pendingCount, pull, push, resetSyncState, setOnDirty, SPECS } from './engine'
+import { errorText, installHooks, markAll, pendingCount, pull, push, resetSyncState, setOnDirty, SPECS } from './engine'
 import { enabledProviders, supabase, supabaseRemote } from './supabase'
 import { forgetProfile, loadProfile, removeAvatars } from './profile'
 import { forgetAiKey, pullAiKey } from '../ai/key'
@@ -154,7 +154,7 @@ export async function syncNow(withPull = true): Promise<void> {
       set({ status: full ? 'full' : 'synced', lastSync: Date.now(), error: null })
       loadStorage(full ? 0 : 60_000).catch(() => { /* shown again on the next sync */ })
     } catch (e) {
-      set({ status: navigator.onLine ? 'error' : 'offline', error: e instanceof Error ? e.message : String(e) })
+      set({ status: navigator.onLine ? 'error' : 'offline', error: errorText(e) })
     }
   })()
   try { await running } finally { running = null }
