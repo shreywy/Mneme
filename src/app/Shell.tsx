@@ -10,6 +10,7 @@ import { createFolder, deleteFolder, descendants, listArchive, listLibrary, move
 import { useSettings } from '../settings/store'
 import { Icon, Wordmark } from '../ui/Icons'
 import { isTyping, useUI } from './ui'
+import { DropMenu } from '../ui/DropMenu'
 import { Collapse } from '../ui/motion'
 import { accountsEnabled, displayName, useAccount } from '../sync/account'
 import { useProfile } from '../sync/profile'
@@ -42,7 +43,6 @@ export function Shell() {
     toast('Your cloud space is full', "Delete pages or decks you don't need. New changes stay on this device until then.", 'x')
   }, [syncStatus])
   const rail = sidebar === 'rail'
-  const newPage = useNewPage()
   const peekT = useRef<number>(0)
   const unpeekT = useRef<number>(0)
   const hotT = useRef<number>(0)
@@ -81,9 +81,11 @@ export function Shell() {
               title={rail ? 'Pin the sidebar open  [' : 'Collapse the sidebar  ['} aria-label={rail ? 'Pin the sidebar open' : 'Collapse the sidebar'}>
               <Icon name={rail ? 'pin' : 'chev'} /></button>
           </div>
-          <button className="side-new" onClick={() => newPage()} title="Start a blank page for writing">
-            <Icon name="plus" /><span className="lbl">New page</span>
-          </button>
+          <NewMenu button={(toggle, open) => (
+            <button className="side-new" onClick={toggle} aria-expanded={open} title="A blank page, or import a deck or notes">
+              <Icon name="plus" /><span className="lbl">New</span>
+            </button>
+          )} />
           <nav className="nav">
             <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="lib" /><span className="lbl">Library</span></NavLink>
             <button onClick={() => open('prompt')}><Icon name="prompt" /><span className="lbl">Get the LLM prompt</span></button>
@@ -122,6 +124,27 @@ export function useNewPage() {
     setDrawer(false)
     nav(`/write/${await createSheet({ folderId: folderId === undefined ? here : folderId, unit, paper: useSettings.getState().paperDefault ?? undefined })}`)
   }
+}
+
+/** "New": a blank page, or one of the imports (people reach for it when they mean Import). */
+export function NewMenu({ folderId, button }: { folderId?: string | null; button: (toggle: () => void, open: boolean) => ReactNode }) {
+  const newPage = useNewPage()
+  const open = useUI((s) => s.open)
+  const setDrawer = useUI((s) => s.setDrawer)
+  return (
+    <DropMenu label="New" align="left" button={({ open: isOpen, toggle }) => button(toggle, isOpen)}>
+      {(close) => {
+        const item = (label: string, icon: string, fn: () => void) => (
+          <button role="menuitem" onClick={() => { close(); fn() }}><Icon name={icon} size={15} />{label}</button>
+        )
+        return <>
+          {item('Blank page', 'page', () => newPage(folderId))}
+          {item('Import a deck or notes', 'upload', () => { setDrawer(false); open('import') })}
+          {item('Import a Drive folder', 'folder', () => { setDrawer(false); open('drive') })}
+        </>
+      }}
+    </DropMenu>
+  )
 }
 
 /** Right-click in the sidebar: folders, unit headings and empty space. Pages get PageMenu. */

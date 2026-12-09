@@ -12,7 +12,7 @@ import * as trash from '../../data/trash'
 import { allDeckMastery, plural, relTime, type MasteryCounts } from '../../data/stats'
 import { extractPromptExample } from '../../deck-format/example'
 import { parseDeckText } from '../../deck-format/parse'
-import { TopBar, useNewPage } from '../../app/Shell'
+import { NewMenu, TopBar, useNewPage } from '../../app/Shell'
 import { deleteWithUndo } from '../../app/trash'
 import { useUI } from '../../app/ui'
 import { useSettings } from '../../settings/store'
@@ -77,7 +77,6 @@ function Browser({ lib, folder }: { lib: Lib; folder?: Folder }) {
   const path: Folder[] = []
   for (let f = folder; f; f = lib.folders.find((x) => x.id === f!.parentId)) path.unshift(f)
 
-  const newPage = useNewPage()
   const newFolder = async () => {
     const id = await repo.createFolder('New folder', parentId)
     nav(`/folder/${id}?rename=1`)
@@ -106,7 +105,7 @@ function Browser({ lib, folder }: { lib: Lib; folder?: Folder }) {
           </select>
           <Seg value={libraryView} onChange={(v) => set({ libraryView: v })} options={[{ value: 'grid', label: <Icon name="grid" />, title: 'Grid' }, { value: 'list', label: <Icon name="list" />, title: 'List' }]} />
           <button className="btn sm" onClick={newFolder}><Icon name="folder" />{folder ? 'New subfolder' : 'New folder'}</button>
-          <button className="btn sm primary" onClick={() => newPage(parentId)}><Icon name="plus" />New page</button>
+          <NewMenu folderId={parentId} button={(toggle, open) => <button className="btn sm primary" onClick={toggle} aria-expanded={open}><Icon name="plus" />New<Icon name="down2" size={12} /></button>} />
         </div>
 
         {needle ? (
