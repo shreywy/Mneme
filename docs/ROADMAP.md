@@ -127,6 +127,8 @@ This is the single to-do list. Anything agreed in conversation and not built yet
 - [x] Batch tests (2026-12-09): Test's **In batches** goes through every card in a fixed order, N at a time, with a recap after each batch (this run so far, and each batch against the same batch last time). Runs are kept per deck (last 30, synced in deck_records), can be continued, and Past runs shows them side by side with the change against the run before
 - [x] Shared decks can be studied without an account (2026-12-09): Learn / Flashcards / Test on a shared deck copy it into this device's library (merged by title) and open it; signed out, a banner and a Sign in toast say progress stays on this device until you sign in, and sign-in returns to the deck
 - [x] Default theme is dark with the Grey palette for new visitors (2026-12-09)
+- [x] **New** menu (2026-12-09): the sidebar's top button and the Library's button are "New" and open a menu: Blank page, Import a deck or notes, Import a Drive folder
+- [x] Sync survives a row the server turns down (2026-12-09): the batch is retried row by row, good rows go through, the bad one waits, and the Account page shows the server's reason instead of [object Object]
 - [ ] Weak spots: a virtual deck of the most-missed cards across all decks
 - [ ] Stats page (accuracy over time, weakest topics)
 - [ ] Trophies and a trophy case
