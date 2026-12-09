@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { BatchRun } from '../engine/batches'
 import type { Item, Topic } from '../deck-format/types'
 import type { CardState } from '../engine/memory'
 import type { Block } from '../notes-format/types'
@@ -69,7 +70,7 @@ export type NoteMark = {
 }
 /** A picture added to a page, kept on this device until it's uploaded (and as a fast local copy after). */
 export type LocalImage = { id: string; sheetId: string; blob: Blob; type: string; w: number; h: number; url?: string; deleteHash?: string; createdAt: number }
-export type DeckRecord ={ deckId: string; bestStreak: number; sessions: number; secondsStudied: number; answered: number; correct: number }
+export type DeckRecord ={ deckId: string; bestStreak: number; sessions: number; secondsStudied: number; answered: number; correct: number; batchRuns?: BatchRun[] }
 
 class MnemeDB extends Dexie {
   folders!: Table<Folder, string>

@@ -91,9 +91,9 @@ type Settings = {
 export const useSettings = create<Settings>()(
   persist(
     (set) => ({
-      theme: 'system',
+      theme: 'dark',
       accent: 'moss',
-      darkPalette: 'paper',
+      darkPalette: 'grey',
       lightPalette: 'paper',
       customAccent: null,
       customBg: null,

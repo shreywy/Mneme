@@ -1,4 +1,5 @@
 import type { Grade } from 'ts-fsrs'
+import { upsertRun, type BatchRun } from '../engine/batches'
 import type { Item, NormalizedDeck } from '../deck-format/types'
 import { mergeParts } from '../deck-format/parse'
 import { applyAnswer, type CardState } from '../engine/memory'
@@ -162,6 +163,14 @@ export async function logOnly(a: { deckId: string; key: string; correct: boolean
 
 export async function getDeckRecord(deckId: string): Promise<DeckRecord> {
   return (await db.records.get(deckId)) ?? { deckId, bestStreak: 0, sessions: 0, secondsStudied: 0, answered: 0, correct: 0 }
+}
+
+/** Save a batch test run after each batch (newest first, the last 30 kept). */
+export async function saveBatchRun(deckId: string, run: BatchRun) {
+  await db.transaction('rw', db.records, async () => {
+    const r = await getDeckRecord(deckId)
+    await db.records.put({ ...r, batchRuns: upsertRun(r.batchRuns ?? [], run) })
+  })
 }
 
 export async function bumpDeckRecord(deckId: string, p: { bestStreak?: number; sessions?: number; seconds?: number }) {

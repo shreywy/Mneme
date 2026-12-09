@@ -440,3 +440,18 @@
 .ai-row .btn { color: var(--accent); }
 .ai-note { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--surface2); font-size: 14px; }
 .ai-note .icon, .ai-note svg { flex: none; color: var(--accent); }
+
+/* Batch tests */
+.batch-recap, .batch-past { margin: 0 auto 22px; }
+.batch-past { margin-top: 18px; }
+.batch-recap table, .batch-grid table { border-collapse: collapse; font-size: 13.5px; width: 100%; }
+.batch-recap th, .batch-grid th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 8px; }
+.batch-recap td, .batch-grid td { padding: 5px 8px; border-top: 1px solid var(--line); white-space: nowrap; }
+.batch-recap tr.cur td { background: var(--surface2); }
+.batch-grid { overflow-x: auto; }
+.batch-grid th:nth-child(n+5), .batch-grid td:nth-child(n+5) { text-align: center; padding: 4px 2px; }
+.cell { display: inline-block; min-width: 34px; padding: 2px 5px; border-radius: 6px; color: var(--bg); font-size: 12px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.batch-recap .up, .batch-grid .up { color: var(--good); }
+.batch-recap .down, .batch-grid .down { color: var(--bad); }
+.shared-study { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 6px; }
+.panel > .actions { display: flex; gap: 10px; flex-wrap: wrap; }

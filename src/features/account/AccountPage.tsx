@@ -25,12 +25,12 @@ import { deviceName, endSession, listActivity, listSessions, signOutOthers, type
 export function AccountPage() {
   const { user, ready } = useAccount()
   const nav = useNavigate()
-  // Signed in from a shared link: go back to it.
+  // Signed in from a shared link: go back to it, or to the deck studied from it.
   useEffect(() => {
     if (!user) return
     let to: string | null = null
     try { to = sessionStorage.getItem(AFTER_SIGN_IN); sessionStorage.removeItem(AFTER_SIGN_IN) } catch { /* private mode */ }
-    if (to && /^\/s\/[A-Za-z0-9_-]{20,40}$/.test(to)) nav(to)
+    if (to && /^\/(s\/[A-Za-z0-9_-]{20,40}|deck\/[0-9a-f-]{36})$/.test(to)) nav(to)
   }, [user, nav])
   return (
     <>

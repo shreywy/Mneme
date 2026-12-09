@@ -10,7 +10,7 @@ import { parseAnyText } from '../../notes-format/parse'
 import { accountsEnabled, useAccount } from '../../sync/account'
 import { AFTER_SIGN_IN, openShare } from '../../sync/share'
 import { Icon } from '../../ui/Icons'
-import { toast } from '../../ui/toasts'
+import { toast, toastAction } from '../../ui/toasts'
 import { BlockView } from '../notes/blocks'
 import { importPage } from '../../data/sheets'
 import { parsePagePayload } from '../../sheets/sharepage'
@@ -49,6 +49,23 @@ export function SharedPage() {
     } finally { setSaving(false) }
   }
 
+  // Studying needs no account: the deck goes into this device's library (merged by title, so no
+  // duplicates), and signing in later uploads it with the progress.
+  const study = async (mode: 'learn' | 'flashcards' | 'test') => {
+    if (!parsed || parsed.kind !== 'deck' || !parsed.result.ok || !('deck' in parsed.result) || !parsed.result.deck) return
+    setSaving(true)
+    try {
+      const { deckId } = await importDeck(parsed.result.deck)
+      if (!user && accountsEnabled) {
+        toastAction('Progress is saved on this device', {
+          label: 'Sign in',
+          run: () => { try { sessionStorage.setItem(AFTER_SIGN_IN, `/deck/${deckId}`) } catch { /* private mode */ } nav('/account') },
+        }, 'cards')
+      }
+      nav(`/deck/${deckId}/${mode}`)
+    } finally { setSaving(false) }
+  }
+
   if (state === 'loading') return <><TopBar crumbs={<b>Shared</b>} /><div className="page"><p className="muted">Opening the link…</p></div></>
   if (state === 'ok' && share && page) {
     return (
@@ -78,7 +95,11 @@ export function SharedPage() {
         {accountsEnabled && <button className="btn sm primary" disabled={saving || !ready} onClick={save}><Icon name="plus" />{user ? (saving ? 'Saving…' : 'Save to my library') : 'Sign in to save'}</button>}
       </TopBar>
       <div className="page shared-page">
-        <div className="shared-banner"><Icon name="link" size={14} />A shared {share.kind === 'deck' ? 'deck' : 'notes page'}, updated {relTime(Date.parse(share.updated_at))}. Read-only here; save it to study it, highlight it and make it yours.</div>
+        <div className="shared-banner"><Icon name="link" size={14} />
+          {share.kind === 'deck'
+            ? <>A shared deck, updated {relTime(Date.parse(share.updated_at))}. {!user && accountsEnabled ? 'Study it now, no account needed. Progress stays on this device; sign in to keep it everywhere.' : 'Study it now, or save it to your library.'}</>
+            : <>A shared notes page, updated {relTime(Date.parse(share.updated_at))}. Read-only here; save it to highlight it and make it yours.</>}
+        </div>
         {parsed.kind === 'notes' && 'notes' in r ? (
           <article className="notes-body">
             <header className="notes-head">
@@ -94,6 +115,11 @@ export function SharedPage() {
             <h1 className="title" style={{ marginTop: 6 }}>{r.deck.title}</h1>
             <div className="meta"><span>{plural(r.deck.items.filter((i) => i.kind === 'term').length, 'term')}</span><i>/</i><span>{plural(r.deck.items.filter((i) => i.kind === 'question').length, 'question')}</span>{r.deck.course && <><i>/</i><span>{r.deck.course}</span></>}</div>
             {r.deck.description && <p className="notes-summary">{r.deck.description}</p>}
+            <div className="shared-study">
+              <button className="btn primary" disabled={saving} onClick={() => study('learn')}><Icon name="loop" />Learn</button>
+              <button className="btn" disabled={saving} onClick={() => study('flashcards')}><Icon name="cards" />Flashcards</button>
+              <button className="btn" disabled={saving} onClick={() => study('test')}><Icon name="clock" />Test</button>
+            </div>
             <div className="shared-cards">
               {r.deck.items.map((it) => (
                 <div key={it.key} className="shared-card">
