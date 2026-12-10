@@ -73,15 +73,3 @@ export function shareCard(kind: string, title: string, payload: unknown): ShareC
   }
   return { label: 'Page', title: name, summary: 'A page shared from Mneme', chips: [], samples: [] }
 }
-
-export type Share = { kind: string; title: string; payload: unknown; updated_at?: string }
-/** Reads a share with the public key, as anyone with the link can (used by the Pages Functions). */
-export async function fetchShare(url: string, key: string, id: string): Promise<Share | null> {
-  if (!/^[A-Za-z0-9_-]{20,40}$/.test(id)) return null
-  try {
-    const r = await fetch(`${url}/rest/v1/rpc/get_share`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ share_id: id }) })
-    if (!r.ok) return null
-    const d = await r.json() as Share | Share[]
-    return (Array.isArray(d) ? d[0] : d) ?? null
-  } catch { return null }
-}

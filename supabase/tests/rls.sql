@@ -138,7 +138,15 @@ end $$;
 -- ---------- share links ----------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
-insert into public.shares (id, kind, source_id, title, payload) values ('share-b-0123456789abcdef', 'deck', 'deck-b', 'B shared', '{"x":1}');
+insert into public.shares (id, kind, source_id, title, payload, card) values ('share-b-0123456789abcdef', 'deck', 'deck-b', 'B shared', '{"x":1}', 'iVBORw0KGgo=');
+do $$
+begin
+  begin
+    update public.shares set card = '<svg onload=x>' where id = 'share-b-0123456789abcdef';
+    raise exception 'FAIL: a share picture that isn''t base64 was accepted';
+  exception when check_violation then null;
+  end;
+end $$;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
 do $$
@@ -165,6 +173,9 @@ declare t text;
 begin
   select s.title into t from public.get_share('share-b-0123456789abcdef') s;
   if t is distinct from 'B shared' then raise exception 'FAIL: a signed-out visitor cannot open a share link'; end if;
+  if public.get_share_card('share-b-0123456789abcdef') is distinct from 'iVBORw0KGgo=' then raise exception 'FAIL: a signed-out visitor cannot get a share''s picture'; end if;
+  if public.get_share_card('no-such-share-0000000000') is not null then raise exception 'FAIL: an unknown share id returned a picture'; end if;
+  if not (select p.has_card from public.get_share_preview('share-b-0123456789abcdef') p) then raise exception 'FAIL: a share''s preview doesn''t say it has a picture'; end if;
   begin
     perform 1 from public.shares;
     raise exception 'FAIL: anon can query the shares table';
