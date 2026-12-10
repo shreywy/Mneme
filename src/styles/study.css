@@ -455,3 +455,6 @@
 .batch-recap .down, .batch-grid .down { color: var(--bad); }
 .shared-study { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 6px; }
 .panel > .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.shared-deck-box { margin: 0 0 22px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.shared-deck-box > div:first-child { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.shared-deck-box .shared-study { margin: 12px 0 0; }

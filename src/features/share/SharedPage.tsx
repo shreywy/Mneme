@@ -52,7 +52,8 @@ export function SharedPage() {
   // Studying needs no account: the deck goes into this device's library (merged by title, so no
   // duplicates), and signing in later uploads it with the progress.
   const study = async (mode: 'learn' | 'flashcards' | 'test') => {
-    if (!parsed || parsed.kind !== 'deck' || !parsed.result.ok || !('deck' in parsed.result) || !parsed.result.deck) return
+    // A deck share, or the deck that came with a notes share.
+    if (!parsed || !parsed.result.ok || !('deck' in parsed.result) || !parsed.result.deck) return
     setSaving(true)
     try {
       const { deckId } = await importDeck(parsed.result.deck)
@@ -100,6 +101,17 @@ export function SharedPage() {
             ? <>A shared deck, updated {relTime(Date.parse(share.updated_at))}. {!user && accountsEnabled ? 'Study it now, no account needed. Progress stays on this device; sign in to keep it everywhere.' : 'Study it now, or save it to your library.'}</>
             : <>A shared notes page, updated {relTime(Date.parse(share.updated_at))}. Read-only here; save it to highlight it and make it yours.</>}
         </div>
+        {parsed.kind === 'notes' && 'deck' in r && r.deck && (
+          <div className="shared-deck-box">
+            <div><Icon name="cards" size={14} /><b>{r.deck.title}</b>
+              <span className="muted">{plural(r.deck.items.filter((i) => i.kind === 'term').length, 'term')} / {plural(r.deck.items.filter((i) => i.kind === 'question').length, 'question')}</span></div>
+            <div className="shared-study">
+              <button className="btn primary" disabled={saving} onClick={() => study('learn')}><Icon name="loop" />Learn</button>
+              <button className="btn" disabled={saving} onClick={() => study('flashcards')}><Icon name="cards" />Flashcards</button>
+              <button className="btn" disabled={saving} onClick={() => study('test')}><Icon name="clock" />Test</button>
+            </div>
+          </div>
+        )}
         {parsed.kind === 'notes' && 'notes' in r ? (
           <article className="notes-body">
             <header className="notes-head">

@@ -18,7 +18,7 @@ import { DropMenu } from '../../ui/DropMenu'
 import { ShareDialog } from '../page/ShareDialog'
 import { PageSettings } from '../page/PageSettings'
 import { notesToFile } from '../../notes-format/export'
-import { downloadJson } from '../../deck-format/export'
+import { downloadJson, toDeckFile } from '../../deck-format/export'
 import { useSettings } from '../../settings/store'
 import { KeyTermsCtx, type KeyTerm } from '../../content/keyterms'
 import type { Block } from '../../notes-format/types'
@@ -283,7 +283,15 @@ function NotesView({ note, decks, folders }: { note: NoteRow; decks: DeckRow[]; 
         </article>
       </div>
       {picker && <LinkPicker kind="decks" noteId={note.id} onClose={() => setPicker(false)} />}
-      {dialog === 'share' && <ShareDialog kind="note" sourceId={note.id} title={note.title} payload={() => notesToFile(note)} onClose={() => setDialog(null)} />}
+      {dialog === 'share' && (
+        // A linked deck goes along with the notes (the notes file holds one companion deck), so the link can be studied too.
+        <ShareDialog kind="note" sourceId={note.id} title={note.title} onClose={() => setDialog(null)} payload={async () => {
+          const d = decks?.[0]
+          return d ? { ...notesToFile(note), deck: toDeckFile(d, await repo.getItems(d.id)) } : notesToFile(note)
+        }}>
+          {decks?.[0] && <p className="muted small" style={{ marginTop: 10 }}><Icon name="cards" size={13} /> The deck “{decks[0].title}” is shared with it{decks.length > 1 ? ` (only the first linked deck; ${decks.length - 1} more stay private)` : ''}.</p>}
+        </ShareDialog>
+      )}
       {dialog === 'settings' && (
         <PageSettings title={note.title} folders={folders} folderId={note.folderId} unit={note.unit} onClose={() => setDialog(null)}
           onFolder={(folderId) => notesRepo.updateNote(note.id, { folderId })} onUnit={(unit) => notesRepo.updateNote(note.id, { unit: unit || undefined })}>
