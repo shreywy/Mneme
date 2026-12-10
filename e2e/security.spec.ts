@@ -42,7 +42,8 @@ test('the site and the app load without a single policy violation', async ({ pag
     await page.goto(path)
     await page.waitForLoadState('networkidle')
   }
-  await page.getByRole('button', { name: 'New page' }).first().click()
+  await page.locator('.side-new').click()
+  await page.getByRole('menuitem', { name: 'Blank page' }).click()
   await page.locator('.ProseMirror').first().waitFor()
   await page.keyboard.type('Hello from the browser test')
   await page.waitForTimeout(500)
