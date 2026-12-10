@@ -15,8 +15,11 @@ export type ImportOptions = {
 /** Import a notes page (and its companion deck, linked unless asked not to). Same title in the same folder replaces the page. */
 export async function importNotes(n: NormalizedNotes, deck?: NormalizedDeck, opts: ImportOptions = {}): Promise<{ noteId: string; deckId?: string; replaced: boolean }> {
   const folderId = opts.folderId !== undefined ? opts.folderId : await folderForCourse(n.course)
-  const unit = (opts.unit ?? n.unit)?.trim() || undefined
   const existing = (await db.notes.toArray()).find((x) => x.title.toLowerCase() === n.title.toLowerCase() && x.folderId === folderId)
+  const given = (opts.unit ?? n.unit)?.trim() || undefined
+  // Parts of one guide can each name their own unit (Midterm topics, NLU, Planning…). Once they disagree,
+  // the page covers several, so it gets none rather than the last part's.
+  const unit = n.part && existing && existing.unit !== given ? undefined : given
   const now = Date.now()
   const id = existing?.id ?? crypto.randomUUID()
   // A file that is one part of several merges into the page; anything else replaces it.
@@ -40,7 +43,7 @@ export async function importNotes(n: NormalizedNotes, deck?: NormalizedDeck, opt
   if (deck) {
     deckId = (await importDeck({ ...deck, course: deck.course ?? n.course })).deckId
     const d = await db.decks.get(deckId)
-    if (d) await db.decks.put({ ...d, folderId, ...(unit ? { unit } : {}) })
+    if (d) { const { unit: _old, ...rest } = d; await db.decks.put({ ...rest, folderId, ...(unit ? { unit } : {}) }) }
     if (opts.link !== false) await link(id, deckId)
   }
   return { noteId: id, ...(deckId ? { deckId } : {}), replaced: !!existing }

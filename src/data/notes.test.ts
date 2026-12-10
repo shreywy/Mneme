@@ -80,6 +80,16 @@ describe('units', () => {
     expect([d?.folderId, d?.unit]).toEqual([folder, 'Chapter 4'])
   })
 
+  it('a guide whose parts name different units ends up with none, and its deck too', async () => {
+    const part = (index: number, unit: string) => page({ title: 'Guide', unit, part: { index, of: 3 } })
+    await notes.importNotes(part(1, 'Midterm'), deck)
+    expect((await db.notes.toArray())[0].unit).toBe('Midterm')
+    await notes.importNotes(part(2, 'NLU'), deck)
+    const { noteId, deckId } = await notes.importNotes(part(3, 'Bayes'), deck)
+    expect((await notes.getNote(noteId))?.unit).toBeUndefined()
+    expect((await repo.getDeck(deckId!))?.unit).toBeUndefined()
+  })
+
   it('import can skip linking the bundled deck', async () => {
     const { deckId } = await notes.importNotes(page(), deck, { link: false })
     expect(deckId).toBeTruthy()
