@@ -66,7 +66,7 @@ describe('sync engine', () => {
     f.write('items', `${deckId}|t`, { deckId, key: 't', kind: 'term', term: 'From elsewhere' })
     await pull(f.remote)
     expect((await repo.getDeck(deckId))?.title).toBe('Mine')
-    expect((await db.items.get([deckId, 't']))?.term).toBe('T')
+    expect(await db.items.get([deckId, 't'])).toMatchObject({ term: 'T' })
 
     await setLocalOnly(`deck:${deckId}`, false)
     await push(f.remote)
