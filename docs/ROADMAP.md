@@ -132,6 +132,8 @@ This is the single to-do list. Anything agreed in conversation and not built yet
 - [x] Share link previews (2026-12-09): Discord, iMessage and Slack show the shared deck or notes page's title, card counts, course and description
 - [x] A shared notes page brings its first linked deck along, and people can study it from the link
 - [x] A guide imported in parts that name different units gets no unit, so it isn't filed under the last part's
+- [x] Notes pages can be 2 MB on the server (was 256 KB; a merged four-part guide didn't fit). Migration `20261210000000_bigger_notes.sql`
+- [x] Choose what syncs (2026-12-10): Account → Sync → Choose what syncs lists every deck and page with its size on the server; switching one off keeps it on this device only and frees its space
 - [ ] Weak spots: a virtual deck of the most-missed cards across all decks
 - [ ] Stats page (accuracy over time, weakest topics)
 - [ ] Trophies and a trophy case

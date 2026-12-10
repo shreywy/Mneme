@@ -5,7 +5,7 @@ import { db } from '../data/db'
 import * as repo from '../data/repo'
 import * as sheets from '../data/sheets'
 import * as ink from '../data/ink'
-import { installHooks, markAll, pendingCount, pull, push, resetSyncState, type Remote, type RemoteRow } from './engine'
+import { installHooks, markAll, pendingCount, pull, push, resetSyncState, serverSizes, setLocalOnly, type Remote, type RemoteRow } from './engine'
 
 /** In-memory stand-in for Supabase: one map per table, with server-assigned timestamps. */
 function fakeRemote() {
@@ -45,6 +45,33 @@ describe('sync engine', () => {
     expect(f.t('items').get(`${deckId}|t`)).toBeTruthy()
     expect(f.t('decks').get(deckId)).toBeTruthy()
     expect(pendingCount()).toBe(1)
+  })
+
+  it('keeps an item on this device only: server copy removed, edits held back, server changes ignored, then synced again', async () => {
+    const f = fakeRemote()
+    const { deckId } = await repo.importDeck(deck)
+    await push(f.remote)
+    const sizes = await serverSizes()
+    expect(sizes.get(`deck:${deckId}`)).toBeGreaterThan(100)
+
+    await setLocalOnly(`deck:${deckId}`, true)
+    await push(f.remote)
+    expect(f.t('decks').get(deckId)?.deleted).toBe(true)
+    expect(f.t('items').get(`${deckId}|t`)?.deleted).toBe(true)
+    expect(f.t('folders').get(f.t('folders').keys().next().value!)?.deleted).toBe(false) // folders aren't anyone's
+
+    await repo.renameDeck(deckId, 'Mine')
+    expect(pendingCount()).toBe(0)
+    await pull(f.remote) // the tombstones come back down: the deck must stay
+    f.write('items', `${deckId}|t`, { deckId, key: 't', kind: 'term', term: 'From elsewhere' })
+    await pull(f.remote)
+    expect((await repo.getDeck(deckId))?.title).toBe('Mine')
+    expect((await db.items.get([deckId, 't']))?.term).toBe('T')
+
+    await setLocalOnly(`deck:${deckId}`, false)
+    await push(f.remote)
+    expect(f.t('decks').get(deckId)).toMatchObject({ deleted: false, doc: { title: 'Mine' } })
+    expect(f.t('items').get(`${deckId}|t`)).toMatchObject({ deleted: false, doc: { term: 'T' } })
   })
 
   it('names a page that is too big to sync', async () => {

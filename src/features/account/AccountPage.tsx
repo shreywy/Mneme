@@ -13,7 +13,11 @@ import {
 } from '../../sync/profile'
 import { Avatar } from '../../ui/Avatar'
 import { Icon } from '../../ui/Icons'
-import { Seg, Sheet } from '../../ui/controls'
+import { Seg, Sheet, Toggle } from '../../ui/controls'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../../data/db'
+import { isLocalOnly, localOnlyOwners, serverSizes, setLocalOnly } from '../../sync/engine'
+import { formatBytes } from '../../sync/storage'
 import { confirmAction } from '../../ui/confirm'
 import { toast } from '../../ui/toasts'
 import { SlideToConfirm } from '../../ui/SlideToConfirm'
@@ -190,6 +194,56 @@ function SyncCard() {
         <button className="btn sm" onClick={() => syncNow()} disabled={status === 'syncing'}><Icon name="reset" />Sync now</button>
       </div>
       {error && status === 'error' && <p className="err" style={{ fontSize: 12 }}>{error}</p>}
+      <WhatSyncs />
+    </div>
+  )
+}
+
+/** Every deck and page with what it takes on the server, and a switch to keep it on this device only. */
+function WhatSyncs() {
+  const [open, setOpen] = useState(false)
+  const [sizes, setSizes] = useState<Map<string, number> | null>(null)
+  const [, bump] = useState(0)
+  const items = useLiveQuery(async () => [
+    ...(await db.decks.toArray()).map((d) => ({ owner: `deck:${d.id}`, title: d.title, icon: 'cards' as const })),
+    ...(await db.notes.toArray()).map((n) => ({ owner: `note:${n.id}`, title: n.title, icon: 'notes' as const })),
+    ...(await db.sheets.toArray()).map((p) => ({ owner: `sheet:${p.id}`, title: p.title || 'Untitled page', icon: 'page' as const })),
+  ], [])
+  useEffect(() => { if (open) serverSizes().then(setSizes) }, [open, items])
+  const size = (o: string) => sizes?.get(o) ?? 0
+  const list = [...(items ?? [])].sort((a, b) => size(b.owner) - size(a.owner))
+  const synced = list.filter((i) => !isLocalOnly(i.owner)).reduce((n, i) => n + size(i.owner), 0)
+
+  const flip = async (owner: string, title: string, sync: boolean) => {
+    if (!sync && !await confirmAction({
+      title: `Keep “${title}” on this device only?`,
+      body: 'It’s removed from the server and from your other devices at the next sync, and stays here. Signing out of this device would delete it, so sync it again first if you need it elsewhere.',
+      confirm: 'Keep it here only',
+    })) return
+    await setLocalOnly(owner, !sync); bump((n) => n + 1); syncNow()
+    toast(sync ? 'Syncing again' : 'Kept on this device only', title)
+  }
+
+  return (
+    <div className="whatsyncs">
+      <button className="btn sm ghost" onClick={() => setOpen(!open)} aria-expanded={open}><Icon name="down2" size={12} />Choose what syncs</button>
+      {open && (
+        <>
+          <p className="muted small">{sizes ? `About ${formatBytes(synced)} on the server. ` : 'Counting… '}Turn something off to keep it on this device only and free its space.</p>
+          <ul>
+            {list.map((i) => {
+              const here = isLocalOnly(i.owner)
+              return (
+                <li key={i.owner}>
+                  <Icon name={i.icon} size={14} /><span className="t">{i.title}</span>
+                  <span className="muted small">{here ? 'This device only' : sizes ? formatBytes(size(i.owner)) : ''}</span>
+                  <Toggle on={!here} label={`Sync ${i.title}`} onChange={(v) => flip(i.owner, i.title, v)} />
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
     </div>
   )
 }
@@ -280,9 +334,10 @@ function SignOutButton() {
   return (
     <button className="btn ghost" onClick={async () => {
       const n = unsyncedCount()
+      const here = await localOnlyOwners()
       if (!await confirmAction({
         title: 'Sign out?',
-        body: `Your decks stay in your account, and this device's copy is removed.${n ? ` ${n} change${n === 1 ? '' : 's'} haven't synced yet; Mneme will try to upload them first.` : ''}`,
+        body: `Your decks stay in your account, and this device's copy is removed.${n ? ` ${n} change${n === 1 ? '' : 's'} haven't synced yet; Mneme will try to upload them first.` : ''}${here ? ` ${here} item${here === 1 ? ' is' : 's are'} kept on this device only and will be deleted. Turn their sync back on first to keep them.` : ''}`,
         confirm: 'Sign out', danger: true,
       })) return
       await signOut(); nav('/'); toast('Signed out')
