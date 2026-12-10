@@ -129,6 +129,9 @@ This is the single to-do list. Anything agreed in conversation and not built yet
 - [x] Default theme is dark with the Grey palette for new visitors (2026-12-09)
 - [x] **New** menu (2026-12-09): the sidebar's top button and the Library's button are "New" and open a menu: Blank page, Import a deck or notes, Import a Drive folder
 - [x] Sync survives a row the server turns down (2026-12-09): the batch is retried row by row, good rows go through, the bad one waits, and the Account page shows the server's reason instead of [object Object]
+- [x] Share link previews (2026-12-09): Discord, iMessage and Slack show the shared deck or notes page's title, card counts, course and description
+- [x] A shared notes page brings its first linked deck along, and people can study it from the link
+- [x] A guide imported in parts that name different units gets no unit, so it isn't filed under the last part's
 - [ ] Weak spots: a virtual deck of the most-missed cards across all decks
 - [ ] Stats page (accuracy over time, weakest topics)
 - [ ] Trophies and a trophy case
