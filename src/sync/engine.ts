@@ -166,7 +166,11 @@ export async function push(remote: Remote): Promise<number> {
           for (const r of rows) {
             try { await remote.upsert(spec.remote, [r]); ok.push(r) } catch (e1) {
               if (!rowProblem(e1)) throw e1
-              stuck.push(`${spec.remote} ${r.id}: ${errorText(e1)}`)
+              const text = errorText(e1)
+              const name = (r.doc as { title?: unknown } | null)?.title
+              stuck.push(/_doc_check/.test(text)
+                ? `${typeof name === 'string' && name ? `“${name}”` : `${spec.remote} ${r.id}`} is too big to sync. It stays on this device.`
+                : `${spec.remote} ${r.id}: ${text}`)
             }
           }
         }

@@ -534,5 +534,16 @@ begin
   end if;
 end $$;
 
+-- A merged multi-part guide (~300 KB) fits in one notes row; a 3 MB one doesn't.
+do $$
+begin
+  insert into public.notes (user_id, id, doc) values ('00000000-0000-4000-8000-00000000000b', 'note-big', jsonb_build_object('t', (select string_agg(md5(i::text), '') from generate_series(1, 9500) i)));
+  begin
+    insert into public.notes (user_id, id, doc) values ('00000000-0000-4000-8000-00000000000b', 'note-huge', jsonb_build_object('t', (select string_agg(md5(i::text), '') from generate_series(1, 95000) i)));
+    raise exception 'FAIL: a 3 MB notes page was accepted';
+  exception when check_violation then null;
+  end;
+end $$;
+
 select 'RLS tests passed' as result;
 rollback;

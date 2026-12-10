@@ -47,6 +47,17 @@ describe('sync engine', () => {
     expect(pendingCount()).toBe(1)
   })
 
+  it('names a page that is too big to sync', async () => {
+    const f = fakeRemote()
+    const base = f.remote.upsert
+    f.remote.upsert = async (table, rows) => {
+      if (table === 'decks') throw { message: 'new row for relation "decks" violates check constraint "decks_doc_check"', code: '23514' }
+      return base(table, rows)
+    }
+    await repo.importDeck(deck)
+    await expect(push(f.remote)).rejects.toThrow("1 change couldn't sync. “D” is too big to sync. It stays on this device.")
+  })
+
   it('stops at once on a problem that is not about one row (auth, network)', async () => {
     const f = fakeRemote()
     let calls = 0
