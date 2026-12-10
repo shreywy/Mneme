@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sharePreview } from './preview'
+import { shareCard, sharePreview } from './preview'
 
 describe('share link previews', () => {
   it('describes a deck by its cards, course and description', () => {
@@ -23,4 +23,19 @@ describe('share link previews', () => {
     expect(long.description.length).toBeLessThanOrEqual(200)
     expect(sharePreview('sheet', 'Page', {}).description).toBe('A page shared from Mneme')
   })
+
+  it('builds the preview image: real cards from a deck, headed snippets from notes', () => {
+    const d = shareCard('deck', 'Midterm', { deck: { course: 'ACC 100', description: 'Ch **1** to $x^2$' }, terms: [{ term: 'Accrual', definition: 'Revenue when **earned**' }], questions: [{ prompt: 'What is [GAAP](http://x)?' }] })
+    expect(d).toMatchObject({ label: 'Deck · ACC 100', summary: 'Ch 1 to x^2', chips: ['1 term', '1 question'] })
+    expect(d.samples).toEqual([{ head: 'Accrual', body: 'Revenue when earned' }, { head: 'Question', body: 'What is GAAP?' }])
+    const n = shareCard('note', 'Guide', {
+      notes: { course: 'CPS721', blocks: [{ type: 'part', title: 'NLU' }, { type: 'paragraph', text: 'Parsing' }, { type: 'paragraph', text: 'skipped, same heading' },
+        { type: 'section', title: 'Planning', blocks: [{ type: 'list', items: ['a', 'b'] }] }, { type: 'keyterms', items: [{ term: 'Fluent', definition: 'Changes' }, { term: 'No room', definition: '' }] }] },
+      deck: { terms: [{}, {}] },
+    })
+    expect(n.samples).toEqual([{ head: 'NLU', body: 'Parsing' }, { head: 'Planning', body: 'a; b' }, { head: 'Fluent', body: 'Changes' }])
+    expect(n.chips).toEqual(['With a deck: 2 terms'])
+    expect(shareCard('note', '', 'junk').samples).toEqual([])
+  })
 })
+
