@@ -238,14 +238,6 @@
 .nv-code .nv-copy:hover { background: color-mix(in oklab, var(--ink) 8%, transparent); color: var(--ink); }
 .nv-code pre { margin: 0; padding: 0 12px; font: calc(var(--ln) * .5)/var(--ln) 'JetBrains Mono', ui-monospace, Consolas, monospace; overflow-x: auto; white-space: pre; }
 .nv-code pre code { background: none; padding: 0; font: inherit; }
-.nv-code .hljs-comment, .nv-code .hljs-quote { color: var(--muted); font-style: italic; }
-.nv-code { --hl-key: #8A5CB8; --hl-str: #3F7A3A; --hl-num: #C2632D; --hl-fn: #3D6FB6; }
-:root[data-theme='dark'] .nv-code, .paper-dark .nv-code { --hl-key: #C3A0E8; --hl-str: #9CC58A; --hl-num: #E8A07A; --hl-fn: #8DB5E8; }
-.paper-light .nv-code { --hl-key: #8A5CB8; --hl-str: #3F7A3A; --hl-num: #C2632D; --hl-fn: #3D6FB6; }
-.nv-code :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type) { color: var(--hl-key); }
-.nv-code :is(.hljs-string, .hljs-attr, .hljs-template-variable) { color: var(--hl-str); }
-.nv-code :is(.hljs-number, .hljs-literal, .hljs-symbol) { color: var(--hl-num); }
-.nv-code :is(.hljs-title, .hljs-title.function_) { color: var(--hl-fn); }
 
 /* Tables: every row is one line; borders are drawn inside the cells so rows stay on the lines. */
 .tblock .tableWrapper { overflow-x: auto; }

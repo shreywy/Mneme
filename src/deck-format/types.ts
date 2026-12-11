@@ -3,7 +3,8 @@ export type Topic = { id: string; name: string; summary?: string }
 export type Choice = { text: string; correct: boolean; why?: string }
 
 /** A small self-contained HTML demo, run in a sandboxed frame. */
-export type Demo = { title?: string; html: string; height?: number; placement: 'question' | 'explanation' }
+/** `tile`: a square preview that opens large when tapped (notes only). */
+export type Demo = { title?: string; html: string; height?: number; placement: 'question' | 'explanation'; layout?: 'tile' }
 
 type Base = {
   kind: 'question'

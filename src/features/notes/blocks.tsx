@@ -8,6 +8,7 @@ import { sfx } from '../../sound/sfx'
 import { QuestionView } from '../study/QuestionView'
 import { Demo } from '../../content/Demo'
 import { Derivation, Figure, Plot } from './figures'
+import { CodeBlock } from './code'
 import { Chart, Compare, Cycle, Decision, Diagram, Flow, Steps, Timeline, Tree } from './visuals'
 
 type B<T extends Block['type']> = Extract<Block, { type: T }>
@@ -73,7 +74,13 @@ export function BlockView({ b, openAll }: { b: Block; openAll?: boolean | null }
         {b.caption && <figcaption>{b.caption}</figcaption>}
       </figure>
     )
-    case 'math': return <figure className="nb-math"><Markdown>{`$$\n${b.tex}\n$$`}</Markdown>{b.caption && <figcaption>{b.caption}</figcaption>}</figure>
+    case 'math': return (
+      <figure className="nb-math">
+        <Markdown>{`$$\n${b.tex}\n$$`}</Markdown>
+        {b.caption && <figcaption>{b.caption}</figcaption>}
+        {b.where && <dl className="nb-where">{b.where.map((w, i) => <div key={i}><dt><Markdown inline>{`$$${w.symbol}$$`}</Markdown></dt><dd><Markdown inline>{w.meaning}</Markdown></dd></div>)}</dl>}
+      </figure>
+    )
     case 'callout': return (
       <aside className={`callout ${b.tone}`}>
         <span className="tone">{b.title ?? TONE_LABEL[b.tone]}</span>
@@ -98,6 +105,11 @@ export function BlockView({ b, openAll }: { b: Block; openAll?: boolean | null }
     case 'reveal': return <Reveal b={b} />
     case 'worked': return <Worked b={b} />
     case 'demo': return <Demo demo={b.demo} />
+    case 'code': return <CodeBlock b={b} />
+    case 'quote': return <blockquote className="nb-quote"><Markdown>{b.text}</Markdown>{b.source && <cite><Markdown inline>{b.source}</Markdown></cite>}</blockquote>
+    case 'tabs': return <Tabs b={b} />
+    case 'columns': return <div className="nb-cols" style={{ '--n': b.columns.length } as React.CSSProperties}>{b.columns.map((c, i) => <div key={i}><BlockList blocks={c} /></div>)}</div>
+    case 'details': return <details className="nb-details"><summary>{b.title}<svg className="i chev"><use href="#i-chev" /></svg></summary><BlockList blocks={b.blocks} /></details>
   }
 }
 
@@ -115,6 +127,32 @@ function Section({ b, openAll }: { b: B<'section'>; openAll?: boolean | null }) 
       </button>
       {open && <div className="nsec-body"><BlockList blocks={b.blocks} /><EndMarker /></div>}
     </section>
+  )
+}
+
+function Tabs({ b }: { b: B<'tabs'> }) {
+  const [at, setAt] = useState(0)
+  const steps = b.mode === 'steps'
+  const n = b.items.length
+  return (
+    <div className={`nb-tabs ${steps ? 'steps' : ''}`}>
+      {b.title && <div className="nb-tabs-title">{b.title}</div>}
+      <div className="nb-tabs-bar" role="tablist">
+        {b.items.map((t, i) => (
+          <button key={i} role="tab" aria-selected={at === i} className={at === i ? 'on' : steps && i < at ? 'done' : ''} onClick={() => setAt(i)}>
+            {steps && <span className="n">{i + 1}</span>}{t.label}
+          </button>
+        ))}
+      </div>
+      <div className="nb-tabs-body" role="tabpanel"><BlockList key={at} blocks={b.items[at].blocks} /></div>
+      {steps && (
+        <div className="nb-actions">
+          <button className="btn ghost sm" disabled={at === 0} onClick={() => setAt(at - 1)}>Back</button>
+          <button className="btn sm" disabled={at === n - 1} onClick={() => setAt(at + 1)}>Next</button>
+          <span className="muted">Step {at + 1} of {n}</span>
+        </div>
+      )}
+    </div>
   )
 }
 

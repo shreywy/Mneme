@@ -10,6 +10,9 @@ function block(b: Block): Json {
     case 'part': return { type: 'part', title: b.title, ...(b.summary ? { summary: b.summary } : {}) }
     case 'question': return { type: 'question', question: question(b.item) }
     case 'demo': return { type: 'demo', ...b.demo }
+    case 'details': return { ...b, blocks: b.blocks.map(block) }
+    case 'tabs': return { ...b, items: b.items.map((t) => ({ label: t.label, blocks: t.blocks.map(block) })) }
+    case 'columns': return { type: 'columns', columns: b.columns.map((c) => ({ blocks: c.map(block) })) }
     default: return { ...b }
   }
 }

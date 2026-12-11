@@ -332,8 +332,20 @@
 
 /* ---------- sandboxed demos ---------- */
 .demo { margin: 14px 0 4px; }
-.demo figcaption { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.demo figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
 .demo iframe { display: block; width: 100%; border: 0; background: transparent; transition: height .2s var(--ease); }
+.demo-open { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: 500 12px var(--sans); cursor: pointer; }
+.demo-open:hover { background: color-mix(in oklab, var(--ink) 8%, transparent); color: var(--ink); }
+/* A tile is a square preview drawn at 720px and scaled down; tiles in a row sit side by side. */
+.demo.tile { display: inline-block; vertical-align: top; width: min(240px, calc(50% - 12px)); margin-right: 12px; }
+.demo-tile { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; overflow: hidden; transition: border-color .15s, transform .15s var(--ease); }
+.demo-tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+.demo-scale { aspect-ratio: 1; overflow: hidden; pointer-events: none; }
+.demo-scale iframe { width: 720px; transform-origin: 0 0; transition: none; }
+.demo.tile figcaption span { color: var(--ink); font-weight: 500; }
+.demo-big-title { font-size: 20px !important; margin: 0 40px 12px 0; }
+.demo-big { height: calc(100vh - 150px); }
+.demo-big iframe { display: block; width: 100%; border: 0; border-radius: 10px; background: var(--bg); }
 
 /* ---------- touch screens: no keyboard hints ---------- */
 @media (hover: none), (max-width: 760px) {

@@ -17,7 +17,13 @@ const SIMPLE: Record<string, z.ZodType> = {
   paragraph: z.object({ text: str }),
   list: z.object({ ordered: z.boolean().default(false), items: z.array(str).min(1) }),
   table: z.object({ columns: z.array(z.string()).min(1), rows: z.array(z.array(z.coerce.string())).min(1), caption: z.string().optional() }),
-  math: z.object({ tex: str, caption: z.string().optional() }),
+  math: z.object({ tex: str, caption: z.string().optional(), where: z.array(z.object({ symbol: str, meaning: str })).max(12).optional() }),
+  code: z.object({
+    code: z.string().max(20_000).refine((c) => c.trim().length > 0, 'code is empty').transform((c) => c.replace(/\r\n/g, '\n').replace(/^\n+|\s+$/g, '')),
+    lang: z.string().trim().toLowerCase().max(20).optional(), title: z.string().optional(),
+    highlight: z.array(z.coerce.number().int().min(1)).max(200).optional(), output: z.string().max(10_000).optional(),
+  }),
+  quote: z.object({ text: str, source: z.string().optional() }),
   callout: z.object({ tone: z.enum(['tip', 'warning', 'exam', 'definition', 'note']).catch('note'), title: z.string().optional(), text: str }),
   keyterms: z.object({ items: z.array(z.object({ term: str, definition: str })).min(1) }),
   flow: z.object({ rows: z.array(z.object({ parts: z.array(str).min(1), link: z.string().optional() })).min(1) }),
@@ -61,7 +67,7 @@ function tree(v: unknown, depth = 0): TreeNode | null {
   return { label: v.label.trim(), children: kids }
 }
 
-function parseBlocks(list: unknown, warnings: string[], ctx: 'top' | 'section' | 'quickref', path: string): Block[] {
+function parseBlocks(list: unknown, warnings: string[], ctx: 'top' | 'section' | 'quickref' | 'inner', path: string, depth = 0): Block[] {
   const out: Block[] = []
   if (!Array.isArray(list)) return out
   list.forEach((raw, i) => {
@@ -72,7 +78,7 @@ function parseBlocks(list: unknown, warnings: string[], ctx: 'top' | 'section' |
       if (ctx !== 'top') {
         // Flatten nested containers into a heading plus their blocks.
         if (typeof raw.title === 'string' && raw.title.trim()) out.push({ type: 'heading', text: raw.title.trim() })
-        out.push(...parseBlocks(raw.blocks, warnings, ctx, where))
+        out.push(...parseBlocks(raw.blocks, warnings, ctx, where, depth))
         warnings.push(`${where}: a ${type} inside another block was flattened.`)
         return
       }
@@ -80,6 +86,32 @@ function parseBlocks(list: unknown, warnings: string[], ctx: 'top' | 'section' |
       if (!inner.length) { warnings.push(`${where}: empty ${type} skipped.`); return }
       if (type === 'quickref') out.push({ type, ...(typeof raw.title === 'string' ? { title: raw.title } : {}), blocks: inner })
       else out.push({ type, title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : 'Section', open: raw.open === true, blocks: inner })
+      return
+    }
+    if (type === 'tabs' || type === 'columns' || type === 'details') {
+      if (depth >= 2) { warnings.push(`${where}: ${type} nested too deep, so it was skipped.`); return }
+      const inner = (v: unknown, at: string) => parseBlocks(v, warnings, 'inner', at, depth + 1)
+      const label = (v: unknown, fb: string) => (typeof v === 'string' && v.trim() ? v.trim() : fb)
+      if (type === 'details') {
+        const blocks = inner(raw.blocks, where)
+        if (blocks.length) out.push({ type, title: label(raw.title, 'More detail'), blocks })
+        else warnings.push(`${where}: empty details skipped.`)
+        return
+      }
+      if (type === 'columns') {
+        const cols = (Array.isArray(raw.columns) ? raw.columns : []).slice(0, 3)
+          .map((c, k) => inner(isObj(c) ? c.blocks : c, `${where}.columns[${k}]`)).filter((c) => c.length)
+        if (cols.length >= 2) out.push({ type, columns: cols })
+        else { warnings.push(`${where}: columns needs at least two columns with blocks, so they were laid out one after another.`); out.push(...cols.flat()) }
+        return
+      }
+      const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 12).flatMap((t, k) => {
+        if (!isObj(t)) return []
+        const blocks = inner(t.blocks, `${where}.items[${k}]`)
+        return blocks.length ? [{ label: label(t.label ?? t.title, `${k + 1}`), blocks }] : []
+      })
+      if (!items.length) { warnings.push(`${where}: empty tabs skipped.`); return }
+      out.push({ type, mode: raw.mode === 'steps' ? 'steps' : 'tabs', ...(typeof raw.title === 'string' && raw.title.trim() ? { title: raw.title.trim() } : {}), items })
       return
     }
     if (type === 'part') {
@@ -106,7 +138,7 @@ function parseBlocks(list: unknown, warnings: string[], ctx: 'top' | 'section' |
     }
     if (type === 'demo') {
       const demo = parseDemo(raw, where, warnings)
-      if (demo) out.push({ type: 'demo', demo })
+      if (demo) out.push({ type: 'demo', demo: raw.layout === 'tile' ? { ...demo, layout: 'tile' } : demo })
       return
     }
     if (type === 'tree') {

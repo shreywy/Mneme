@@ -458,3 +458,64 @@ figcaption, .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
 .shared-cards { display: grid; gap: 8px; margin-top: 22px; }
 .shared-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14.5px; }
 .shared-card b { display: block; margin-bottom: 2px; }
+
+/* Code: line numbers, marked lines, output underneath. Token colours are shared with the sheet editor (sheet.css). */
+.nb-code { --lh: 21px; --pad: 10px; margin: 16px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); overflow: hidden; }
+.nb-code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 14px; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.nb-code-head .lang { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; font-weight: 600; }
+.nb-code-head button { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: 500 12px var(--sans); cursor: pointer; }
+.nb-code-head button:hover { background: color-mix(in oklab, var(--ink) 8%, transparent); color: var(--ink); }
+.nb-code-body { display: flex; font: 13px/var(--lh) 'JetBrains Mono', ui-monospace, Consolas, monospace; }
+.nb-code pre { margin: 0; padding: var(--pad) 0; white-space: pre; font: inherit; }
+.nb-code .gutter { flex: none; padding-inline: 12px 10px; text-align: right; color: var(--muted); opacity: .6; user-select: none; }
+.nb-code .gutter .on { color: var(--accent); opacity: 1; font-weight: 600; }
+.nb-code .src { position: relative; flex: 1; min-width: 0; padding-right: 14px; overflow-x: auto; }
+.nb-code .src code { position: relative; background: none; padding: 0; font: inherit; }
+.nb-code .mark { position: absolute; left: 0; right: 0; height: var(--lh); background: color-mix(in oklab, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.nb-code-out { border-top: 1px solid var(--line); background: var(--surface); padding: 8px 14px 10px; }
+.nb-code-out span { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.nb-code-out pre { margin: 0; font: 13px/1.6 'JetBrains Mono', ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+
+.nb-where { display: grid; gap: 4px; justify-content: center; text-align: left; margin: 8px 0 0; font-size: 14px; }
+.nb-where div { display: flex; gap: 10px; align-items: baseline; }
+.nb-where dt { min-width: 2.5em; text-align: right; }
+.nb-where dd { margin: 0; color: var(--muted); }
+
+.nb-quote { margin: 16px 0; padding: 2px 0 2px 18px; border-left: 3px solid var(--accent); font: 17px/1.55 var(--serif); }
+.nb-quote cite { display: block; margin-top: 6px; font: 13px var(--sans); color: var(--muted); font-style: normal; }
+.nb-quote cite::before { content: '\2014\00a0'; }
+
+.nb-tabs { margin: 18px 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 16px 16px; }
+.nb-tabs-title { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.nb-tabs-bar { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 0 12px; }
+.nb-tabs-bar button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font: 500 13.5px var(--sans); cursor: pointer; }
+.nb-tabs-bar button:hover { color: var(--ink); }
+.nb-tabs-bar button.on { color: var(--ink); border-bottom-color: var(--accent); }
+.nb-tabs-bar .n { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--surface2); font-size: 11px; font-weight: 600; }
+.nb-tabs-bar .on .n { background: var(--accent); color: var(--surface); }
+.nb-tabs-bar .done .n { background: color-mix(in oklab, var(--accent) 25%, var(--surface)); }
+.nb-tabs-body { padding-top: 4px; animation: fadein .2s var(--ease); }
+.nb-tabs-body > :first-child { margin-top: 12px; }
+
+.nb-cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 18px; margin: 14px 0; }
+.nb-cols > div > :first-child { margin-top: 0; }
+@media (max-width: 720px) { .nb-cols { grid-template-columns: 1fr; gap: 4px; } }
+
+.nb-details { margin: 14px 0; border: 1px solid var(--line); border-radius: 12px; padding: 0 16px; }
+.nb-details summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; font-weight: 500; }
+.nb-details summary::-webkit-details-marker { display: none; }
+.nb-details summary .chev { color: var(--muted); transform: rotate(-90deg); transition: transform .2s var(--ease); }
+.nb-details[open] summary .chev { transform: rotate(90deg); }
+.nb-details[open] { padding-bottom: 6px; }
+
+/* Code token colours, for notes code blocks and the sheet editor. */
+:is(.nv-code, .nb-code) .hljs-comment, :is(.nv-code, .nb-code) .hljs-quote { color: var(--muted); font-style: italic; }
+:is(.nv-code, .nb-code) { --hl-key: #8A5CB8; --hl-str: #3F7A3A; --hl-num: #C2632D; --hl-fn: #3D6FB6; }
+:root[data-theme='dark'] :is(.nv-code, .nb-code), .paper-dark :is(.nv-code, .nb-code) { --hl-key: #C3A0E8; --hl-str: #9CC58A; --hl-num: #E8A07A; --hl-fn: #8DB5E8; }
+.paper-light :is(.nv-code, .nb-code) { --hl-key: #8A5CB8; --hl-str: #3F7A3A; --hl-num: #C2632D; --hl-fn: #3D6FB6; }
+:is(.nv-code, .nb-code) :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type) { color: var(--hl-key); }
+:is(.nv-code, .nb-code) :is(.hljs-string, .hljs-attr, .hljs-template-variable) { color: var(--hl-str); }
+:is(.nv-code, .nb-code) :is(.hljs-number, .hljs-literal, .hljs-symbol) { color: var(--hl-num); }
+:is(.nv-code, .nb-code) :is(.hljs-title, .hljs-title.function_) { color: var(--hl-fn); }
+:is(.nv-code, .nb-code) :is(.hljs-variable, .hljs-template-tag) { color: var(--hl-fn); }
+:is(.nv-code, .nb-code) :is(.hljs-meta, .hljs-doctag) { color: var(--muted); }

@@ -1,4 +1,4 @@
-import type { Block } from './types'
+import { childBlocks, type Block } from './types'
 
 // A cheat sheet keeps what you'd write on an exam crib sheet: quick references, formulas, key terms,
 // exam tips, worked examples (prompt and answer only) and charts. Explanations stay on the notes page.
@@ -19,7 +19,7 @@ export type SheetPart =
 
 export type SheetSection = { id: string; kind: SheetSource['kind']; title: string; parts: SheetPart[] }
 
-const walk = (blocks: Block[], fn: (b: Block) => void) => blocks.forEach((b) => { fn(b); if (b.type === 'section' || b.type === 'quickref') walk(b.blocks, fn) })
+const walk = (blocks: Block[], fn: (b: Block) => void) => blocks.forEach((b) => { fn(b); walk(childBlocks(b), fn) })
 
 export function gatherSheet(sources: SheetSource[], inc: SheetInclude): SheetSection[] {
   const seenTerms = new Set<string>()

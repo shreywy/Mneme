@@ -21,14 +21,14 @@ import { notesToFile } from '../../notes-format/export'
 import { downloadJson, toDeckFile } from '../../deck-format/export'
 import { useSettings } from '../../settings/store'
 import { KeyTermsCtx, type KeyTerm } from '../../content/keyterms'
-import type { Block } from '../../notes-format/types'
+import { childBlocks, type Block } from '../../notes-format/types'
 
 /** Key terms the page defines (keyterms blocks), plus the terms of its linked decks. Page terms win. */
 function collectTerms(blocks: Block[], deckTerms: KeyTerm[]): KeyTerm[] {
   const out = new Map<string, KeyTerm>()
   const walk = (bs: Block[]) => bs.forEach((b) => {
     if (b.type === 'keyterms') b.items.forEach((t) => out.set(t.term.toLowerCase(), t))
-    if (b.type === 'section' || b.type === 'quickref') walk(b.blocks)
+    walk(childBlocks(b))
   })
   walk(blocks)
   for (const t of deckTerms) if (!out.has(t.term.toLowerCase()) && t.term.length >= 3) out.set(t.term.toLowerCase(), t)

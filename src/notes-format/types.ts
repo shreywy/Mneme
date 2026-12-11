@@ -19,7 +19,8 @@ export type Block =
   | { type: 'paragraph'; text: string }
   | { type: 'list'; ordered: boolean; items: string[] }
   | { type: 'table'; columns: string[]; rows: string[][]; caption?: string }
-  | { type: 'math'; tex: string; caption?: string }
+  /** `where` explains each symbol under the equation. */
+  | { type: 'math'; tex: string; caption?: string; where?: { symbol: string; meaning: string }[] }
   /** Maths worked one step per line, lined up on the relation, each step with a short reason. */
   | { type: 'derivation'; title?: string; lines: DerivationLine[] }
   /** A graph Mneme draws from a description: functions or points, axes, shaded areas, marked points. */
@@ -42,8 +43,27 @@ export type Block =
   | { type: 'reveal'; prompt: string; answer: string }
   | { type: 'worked'; prompt: string; steps: string[]; answer?: string }
   | { type: 'demo'; demo: import('../deck-format/types').Demo }
+  /** Source code, highlighted. `highlight` marks line numbers (from 1); `output` is what running it prints. */
+  | { type: 'code'; code: string; lang?: string; title?: string; highlight?: number[]; output?: string }
+  | { type: 'quote'; text: string; source?: string }
+  /** Several views of one thing. `steps` shows them one at a time with back and next, for tracing something through. */
+  | { type: 'tabs'; mode: 'tabs' | 'steps'; title?: string; items: { label: string; blocks: Block[] }[] }
+  /** Blocks side by side (stacked on a phone). */
+  | { type: 'columns'; columns: Block[][] }
+  /** A closed box of extra detail inside a section. */
+  | { type: 'details'; title: string; blocks: Block[] }
 
 export type BlockType = Block['type']
+
+/** The blocks inside a block that holds others (empty for the rest). */
+export function childBlocks(b: Block): Block[] {
+  switch (b.type) {
+    case 'section': case 'quickref': case 'details': return b.blocks
+    case 'tabs': return b.items.flatMap((t) => t.blocks)
+    case 'columns': return b.columns.flat()
+    default: return []
+  }
+}
 
 export type NormalizedNotes = {
   title: string

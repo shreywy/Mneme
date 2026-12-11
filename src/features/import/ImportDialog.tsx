@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { parseAnyText, splitObjects, type AnyParse } from '../../notes-format/parse'
 import type { ParseResult } from '../../deck-format/types'
-import type { Block, NotesParseResult } from '../../notes-format/types'
+import { childBlocks, type Block, type NotesParseResult } from '../../notes-format/types'
 import { db } from '../../data/db'
 import { importDeck } from '../../data/repo'
 import { importNotes } from '../../data/notes'
@@ -23,12 +23,12 @@ const MAX_BYTES = 5 * 1024 * 1024
 
 const countBlocks = (blocks: Block[]) => {
   const all: Block[] = []
-  const walk = (bs: Block[]) => bs.forEach((b) => { all.push(b); if (b.type === 'section' || b.type === 'quickref') walk(b.blocks) })
+  const walk = (bs: Block[]) => bs.forEach((b) => { all.push(b); walk(childBlocks(b)) })
   walk(blocks)
   const n = (types: Block['type'][]) => all.filter((b) => types.includes(b.type)).length
   return {
     sections: n(['section']),
-    visuals: n(['flow', 'steps', 'cycle', 'compare', 'decision', 'tree', 'timeline', 'chart', 'diagram', 'demo']),
+    visuals: n(['flow', 'steps', 'cycle', 'compare', 'decision', 'tree', 'timeline', 'chart', 'diagram', 'demo', 'plot', 'figure', 'code', 'tabs']),
     questions: n(['question', 'match', 'reveal', 'worked']),
   }
 }

@@ -139,7 +139,7 @@ export async function updateMark(id: string, patch: Partial<Pick<NoteMark, 'colo
 export const deleteMark = (id: string) => db.marks.delete(id)
 export const marksFor = (noteId: string) => db.marks.where('noteId').equals(noteId).toArray()
 
-const NOT_TEXT = new Set(['type', 'tone', 'kind', 'qtype', 'key', 'id', 'topic', 'html', 'height', 'open', 'ordered', 'correct'])
+const NOT_TEXT = new Set(['type', 'tone', 'kind', 'qtype', 'key', 'id', 'topic', 'html', 'height', 'open', 'ordered', 'correct', 'lang', 'mode', 'layout', 'highlight', 'placement'])
 /** All the words on a page, for search. */
 export function plainText(blocks: unknown): string {
   const out: string[] = []

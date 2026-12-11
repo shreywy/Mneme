@@ -22,6 +22,9 @@ Besides text, notes use blocks that Mneme draws in its own style, from plain dat
 - **Derivations**: steps lined up on the equals sign, with a reason for each step.
 - **Plots**: functions and points, with shaded areas and marked points. Formulas are read by a small safe parser, never run as code.
 - **Figures**: diagrams drawn as SVG. Mneme rebuilds every figure from an allowlist of shapes and attributes, so nothing in one can run or load anything.
+- **Code**: listings with syntax colouring, line numbers, marked lines and what the code prints.
+- **Demos**: small HTML pieces (a simulation, a page mock-up, an algorithm running) in a sandbox that can't load or send anything. Any demo opens in a large window; some show as square preview cards.
+- **Tabs, steps and columns**: one idea shown several ways, something traced one step at a time, or two things side by side.
 - **Questions** to check yourself as you read. Ones that match cards in a linked deck count toward that deck.
 
 ## Cheat sheets

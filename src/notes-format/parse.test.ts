@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseNotesText } from './parse'
+import { childBlocks, type Block } from './types'
 
 const PROMPT = readFileSync(join(__dirname, '../../deck-format/mneme-notes-prompt.md'), 'utf8')
 const example = () => {
@@ -137,11 +138,41 @@ describe('derivation, plot and figure blocks', () => {
   })
 })
 
+describe('code and layout blocks', () => {
+  it('reads code, quote, math symbols, tabs, columns, details and demo tiles', () => {
+    const r = parseNotesText(wrap([{ type: 'section', title: 'S', blocks: [
+      { type: 'code', lang: 'Prolog', code: '\r\nfoo(X) :- bar(X).\r\n\n', highlight: [1], output: 'yes' },
+      { type: 'quote', text: 'q', source: 's' },
+      { type: 'math', tex: 'A = L', where: [{ symbol: 'A', meaning: 'assets' }] },
+      { type: 'tabs', mode: 'steps', items: [{ label: 'One', blocks: [{ type: 'paragraph', text: 'a' }] }, { label: 'Empty', blocks: [] }] },
+      { type: 'columns', columns: [{ blocks: [{ type: 'paragraph', text: 'l' }] }, { blocks: [{ type: 'question', question: { type: 'true_false', prompt: 'p', answer: true, explanation: 'e' } }] }] },
+      { type: 'details', title: 'More', blocks: [{ type: 'demo', html: '<p>x</p>', layout: 'tile' }] },
+    ] }]))
+    if (!r.ok) throw new Error(r.errors.join('; '))
+    expect(r.warnings).toEqual([])
+    const [code, , math, tabs, cols, det] = (r.notes.blocks[0] as Extract<Block, { type: 'section' }>).blocks
+    expect(code).toEqual({ type: 'code', lang: 'prolog', code: 'foo(X) :- bar(X).', highlight: [1], output: 'yes' })
+    expect(math).toMatchObject({ where: [{ symbol: 'A', meaning: 'assets' }] })
+    expect(tabs).toEqual({ type: 'tabs', mode: 'steps', items: [{ label: 'One', blocks: [{ type: 'paragraph', text: 'a' }] }] })
+    expect(cols.type === 'columns' && cols.columns[1][0].type).toBe('question')
+    expect(det.type === 'details' && det.blocks[0].type === 'demo' && det.blocks[0].demo.layout).toBe('tile')
+    expect(childBlocks(cols)).toHaveLength(2)
+  })
+  it("flattens what can't nest and stops nesting past two levels", () => {
+    const deep = { type: 'tabs', items: [{ label: 'a', blocks: [{ type: 'details', title: 'b', blocks: [{ type: 'columns', columns: [{ blocks: [{ type: 'paragraph', text: 'x' }] }, { blocks: [{ type: 'paragraph', text: 'y' }] }] }, { type: 'paragraph', text: 'z' }] }] }] }
+    const r = parseNotesText(wrap([deep, { type: 'columns', columns: [{ blocks: [{ type: 'paragraph', text: 'only' }] }] }, { type: 'tabs', items: [{ label: 's', blocks: [{ type: 'section', title: 'Inner', blocks: [{ type: 'paragraph', text: 'p' }] }] }] }]))
+    if (!r.ok) throw new Error(r.errors.join('; '))
+    expect(r.warnings.join(' ')).toMatch(/too deep/)
+    expect(r.notes.blocks[1]).toEqual({ type: 'paragraph', text: 'only' })
+    expect(r.notes.blocks[2]).toMatchObject({ items: [{ blocks: [{ type: 'heading', text: 'Inner' }, { type: 'paragraph', text: 'p' }] }] })
+  })
+})
+
 describe('the prompt teaches valid blocks', () => {
-  it('every derivation, plot and figure example in the prompt imports without warnings', () => {
+  it('every derivation, plot, figure, code and tabs example in the prompt imports without warnings', () => {
     const catalog = PROMPT.slice(PROMPT.indexOf('## 4. Block catalog'), PROMPT.indexOf('## 5.'))
-    const examples = [...catalog.matchAll(/```json\r?\n([\s\S]*?)\r?\n```/g)].map((m) => m[1]).filter((j) => /"type": "(derivation|plot|figure)"/.test(j))
-    expect(examples.length).toBe(3)
+    const examples = [...catalog.matchAll(/```json\r?\n([\s\S]*?)\r?\n```/g)].map((m) => m[1]).filter((j) => /^\{ "type": "(derivation|plot|figure|code|tabs)"/.test(j))
+    expect(examples.length).toBe(5)
     for (const ex of examples) {
       const r = parseNotesText(wrap([JSON.parse(ex)]))
       expect(r.ok && r.warnings).toEqual([])
