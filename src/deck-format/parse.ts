@@ -28,6 +28,8 @@ const termSchema = z.object({
 // ---------- helpers ----------
 type Raw = Record<string, unknown>
 const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
+/** A plain value as text; objects and arrays (which may carry a broken toString) become empty. */
+export const scalar = (v: unknown): string => (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : '')
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 
 /**
@@ -124,13 +126,13 @@ export function parseHints(v: unknown, answers: string[], id: string, warnings: 
 }
 /** What a hint mustn't say, per question type. */
 const answersOf = (q: Raw): string[] => {
-  if (q.type === 'short_answer') return [String(q.answer ?? ''), ...(Array.isArray(q.accept) ? q.accept.map(String) : [])]
+  if (q.type === 'short_answer') return [scalar(q.answer), ...(Array.isArray(q.accept) ? q.accept.map(scalar) : [])]
   if (q.type === 'cloze' && typeof q.prompt === 'string') return [...q.prompt.matchAll(/\{\{([^{}]+)\}\}/g)].flatMap((m) => m[1].split('|'))
   return []
 }
 
 function normalizeSimple(q: Raw, id: string, topic: string, warnings: string[]): SimpleQuestion | null {
-  const type = String(q.type ?? '')
+  const type = scalar(q.type)
   if (!QUESTION_TYPES.includes(type as QuestionType) || type === 'scenario') { warnings.push(`Skipped ${id}: question type "${type}" isn't supported yet.`); return null }
   let difficulty = toNum(q.difficulty)
   if (difficulty !== 1 && difficulty !== 2 && difficulty !== 3) difficulty = 2
@@ -157,7 +159,7 @@ function normalizeSimple(q: Raw, id: string, topic: string, warnings: string[]):
 }
 
 function normalizeQuestion(q: Raw, id: string, topic: string, warnings: string[]): QuestionItem | null {
-  if (String(q.type ?? '') !== 'scenario') return normalizeSimple(q, id, topic, warnings)
+  if (scalar(q.type) !== 'scenario') return normalizeSimple(q, id, topic, warnings)
   const prompt = typeof q.prompt === 'string' ? q.prompt.trim() : typeof q.scenario === 'string' ? q.scenario.trim() : ''
   if (!prompt) { warnings.push(`Skipped ${id}: the scenario has no case text.`); return null }
   const rawParts = Array.isArray(q.questions) ? q.questions : Array.isArray(q.parts) ? q.parts : []

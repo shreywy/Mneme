@@ -31,6 +31,11 @@ describe('parseNotesText', () => {
     expect(r.warnings.join(' ')).toMatch(/html/)
   })
 
+  it('skips a block whose type is an object with a broken toString (found by the fuzz test)', () => {
+    const r = parseNotesText(wrap([{ type: { toString: null }, text: 'x' }, { type: 'paragraph', text: 'ok' }]))
+    expect(r.ok && r.notes.blocks.map((b) => b.type)).toEqual(['paragraph'])
+  })
+
   it('flattens a section nested inside a section', () => {
     const r = parseNotesText(wrap([{ type: 'section', title: 'A', blocks: [{ type: 'section', title: 'B', blocks: [{ type: 'paragraph', text: 'x' }] }] }]))
     expect(r.ok).toBe(true)

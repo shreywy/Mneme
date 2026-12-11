@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { extractJson, parseDeckText, parseDemo } from '../deck-format/parse'
+import { extractJson, parseDeckText, parseDemo, scalar } from '../deck-format/parse'
 import { compileExpr } from '../content/expr'
 import type { NormalizedDeck } from '../deck-format/types'
 import type { Block, NormalizedNotes, NotesParseResult, TreeNode } from './types'
@@ -73,7 +73,7 @@ function parseBlocks(list: unknown, warnings: string[], ctx: 'top' | 'section' |
   list.forEach((raw, i) => {
     const where = `${path}[${i}]`
     if (!isObj(raw)) return
-    const type = String(raw.type ?? '')
+    const type = scalar(raw.type)
     if (type === 'section' || type === 'quickref') {
       if (ctx !== 'top') {
         // Flatten nested containers into a heading plus their blocks.
