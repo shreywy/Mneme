@@ -123,6 +123,18 @@ describe('sync engine', () => {
     expect(pendingCount()).toBe(0)
   })
 
+  it('leaves unchanged rows alone when its own pushes come back, even with the keys reordered', async () => {
+    const f = fakeRemote()
+    const { deckId } = await repo.importDeck(deck)
+    await push(f.remote)
+    // Postgres jsonb hands keys back in its own order.
+    for (const r of f.t('decks').values()) r.doc = Object.fromEntries(Object.entries(r.doc as object).reverse())
+    expect(await pull(f.remote)).toBe(0)
+    f.write('decks', deckId, { ...(await repo.getDeck(deckId)), title: 'Renamed on phone' })
+    expect(await pull(f.remote)).toBe(1)
+    expect((await repo.getDeck(deckId))?.title).toBe('Renamed on phone')
+  })
+
   it('applies remote deletions', async () => {
     const f = fakeRemote()
     const { deckId } = await repo.importDeck(deck)

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Markdown } from '../../content/Markdown'
 import type { Block, CalloutTone } from '../../notes-format/types'
 import { buildExercise } from '../../engine/exercises'
@@ -49,7 +49,10 @@ export function BlockList({ blocks, openAll }: { blocks: Block[]; openAll?: bool
   return <>{blocks.map((b, i) => <BlockView key={i} b={b} openAll={openAll} />)}</>
 }
 
-export function BlockView({ b, openAll }: { b: Block; openAll?: boolean | null }) {
+/** Memoised: a long page re-renders on every reading-progress write, and unchanged blocks should skip it. */
+export const BlockView = memo(BlockViewImpl)
+
+function BlockViewImpl({ b, openAll }: { b: Block; openAll?: boolean | null }) {
   switch (b.type) {
     case 'quickref': return (
       <section className="quickref">

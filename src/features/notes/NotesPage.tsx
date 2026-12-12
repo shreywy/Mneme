@@ -22,6 +22,7 @@ import { downloadJson, toDeckFile } from '../../deck-format/export'
 import { useSettings } from '../../settings/store'
 import { KeyTermsCtx, type KeyTerm } from '../../content/keyterms'
 import { childBlocks, type Block } from '../../notes-format/types'
+import { same } from '../../data/same'
 
 /** Key terms the page defines (keyterms blocks), plus the terms of its linked decks. Page terms win. */
 function collectTerms(blocks: Block[], deckTerms: KeyTerm[]): KeyTerm[] {
@@ -41,9 +42,13 @@ export function NotesPage() {
   const decks = useLiveQuery(() => notesRepo.decksForNote(noteId), [noteId])
   const folders = useLiveQuery(() => db.folders.toArray(), [])
   useEffect(() => { if (noteId) void notesRepo.updateNote(noteId, { lastOpenedAt: Date.now() }) }, [noteId])
+  // Reading progress, lastOpenedAt and sync all rewrite the row. Keep the old blocks when they didn't change,
+  // so a long page doesn't re-render (and re-typeset) every block each time.
+  const blocks = useRef<Block[]>(undefined)
+  if (note && !(blocks.current && same(blocks.current, note.blocks))) blocks.current = note.blocks
   if (note === undefined || !decks || !folders) return null
   if (!note) return <div className="page"><h1 className="title">Notes not found</h1><p className="empty-note" style={{ marginTop: 12 }}>They may have been deleted. <Link to="/">Back to the library</Link></p></div>
-  return <NotesView key={note.id} note={note} decks={decks} folders={folders} />
+  return <NotesView key={note.id} note={{ ...note, blocks: blocks.current! }} decks={decks} folders={folders} />
 }
 
 function NotesView({ note, decks, folders }: { note: NoteRow; decks: DeckRow[]; folders: Folder[] }) {

@@ -1,6 +1,7 @@
 import type { Table, Transaction } from 'dexie'
 import { db } from '../data/db'
 import { revive } from '../data/backup'
+import { same } from '../data/same'
 
 // Local-first sync. IndexedDB stays the source the UI reads; this module copies changes to the server
 // and pulls changes made on the user's other devices.
@@ -265,7 +266,11 @@ export async function pull(remote: Remote): Promise<number> {
           }
           const doc = (spec.remote === 'card_states' ? revive(r.doc) : r.doc) as Row
           if (kept(spec.remote, doc)) continue
-          await spec.table().put((spec.toLocal ? spec.toLocal(doc, key) : doc) as never)
+          const next = spec.toLocal ? spec.toLocal(doc, key) : doc
+          // Every pull re-reads the last few seconds, and our own pushes come back through realtime. Rewriting
+          // an unchanged row still wakes every live query on it (a long notes page re-renders in full), so skip it.
+          if (key !== undefined && same(await spec.table().get(key as never), next)) continue
+          await spec.table().put(next as never)
           applied++
         }
       })
